@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+research_cache.db
+output/
+.venv/
+venv/
+*.egg-info/
+AGENTS.md
+PLAN.md
