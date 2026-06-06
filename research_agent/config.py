@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     openai_api_key: str = "ollama"
     openai_model: str = "qwen2.5:7b"
     max_concurrent_requests: int = 5
-    search_max_results_per_subtopic: int = 5
+    search_max_results_per_subtopic: int = 10
     duckduckgo_delay: float = 1.0
     reasoning_effort: str = "none"
     database_path: str = "research_cache.db"

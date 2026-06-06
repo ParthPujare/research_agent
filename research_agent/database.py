@@ -1,6 +1,8 @@
+import hashlib
+import json
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from research_agent.config import settings
 
@@ -41,6 +43,13 @@ def init_db():
             query TEXT,
             report TEXT,
             created_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS search_cache (
+            query_hash TEXT PRIMARY KEY,
+            query TEXT NOT NULL,
+            results TEXT NOT NULL,
+            created_at TEXT NOT NULL
         );
     """)
     conn.commit()
@@ -102,3 +111,27 @@ def get_report_by_query(query: str) -> dict | None:
         "SELECT * FROM reports WHERE query = ? ORDER BY created_at DESC LIMIT 1", (query,)
     ).fetchone()
     return dict(row) if row else None
+
+
+def _hash_query(query: str) -> str:
+    return hashlib.sha256(query.encode()).hexdigest()
+
+
+def get_cached_search(query: str) -> str | None:
+    conn = _get_conn()
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    row = conn.execute(
+        "SELECT results FROM search_cache WHERE query_hash = ? AND created_at > ?",
+        (_hash_query(query), cutoff),
+    ).fetchone()
+    return row["results"] if row else None
+
+
+def set_cached_search(query: str, results: str):
+    conn = _get_conn()
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT OR REPLACE INTO search_cache (query_hash, query, results, created_at) VALUES (?, ?, ?, ?)",
+        (_hash_query(query), query, results, now),
+    )
+    conn.commit()

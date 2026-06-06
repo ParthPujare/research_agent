@@ -17,7 +17,10 @@ Use clear, professional language. Write in markdown format.
 """
 
 
-async def generate_report(query: str, merged_facts: list[MergedFact]) -> str:
+async def generate_report(query: str, merged_facts: list[MergedFact]) -> str | None:
+    if not merged_facts:
+        return None
+
     llm = get_llm()
 
     facts_text = "\n\n".join(

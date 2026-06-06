@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -41,10 +42,10 @@ async def collect_node(state: ResearchState) -> dict:
 
 async def extract_node(state: ResearchState) -> dict:
     pages = state["collected_pages"]
-    extracted = await asyncio_gather(*(extract_page(p) for p in pages))
+    extracted = await asyncio.gather(*(extract_page(p) for p in pages))
     extracted = [e for e in extracted if e is not None]
 
-    fact_lists = await asyncio_gather(*(extract_facts(e) for e in extracted))
+    fact_lists = await asyncio.gather(*(extract_facts(e) for e in extracted))
     all_facts = [f for fl in fact_lists for f in fl]
     return {"facts": all_facts}
 
@@ -55,6 +56,8 @@ async def merge_node(state: ResearchState) -> dict:
 
 
 async def generate_node(state: ResearchState) -> dict:
+    if not state["merged_facts"]:
+        return {"report": None}
     report = await generate_report(state["query"], state["merged_facts"])
     return {"report": report}
 
@@ -83,6 +86,4 @@ def build_research_graph() -> StateGraph:
 research_graph = build_research_graph()
 
 
-def asyncio_gather(*aws):
-    import asyncio
-    return asyncio.gather(*aws)
+
